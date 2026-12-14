@@ -31,7 +31,7 @@ export function SoftwareCard({ software, latestVersion, previousVersions, onDown
   ].filter(Boolean) as { label: string; value: string; description: string; icon: React.ReactNode }[];
 
   return (
-    <Card variant="outlined" hover className="h-full flex flex-col animate-in">
+    <Card variant="outlined" hover className="h-full flex flex-col animate-in min-h-[420px]">
       <CardContent className="flex-1 flex flex-col p-0">
         <div className="p-6">
           <div className="flex items-start gap-4">
