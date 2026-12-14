@@ -100,7 +100,7 @@ export function SoftwareCard({ software, latestVersion, previousVersions, onDown
             <Dropdown
               items={versionItems}
               placeholder="Select version"
-              onSelect={(value) => {
+              onSelect={(value, item) => {
                 const version = [...(latestVersion ? [latestVersion] : []), ...previousVersions].find(v => v.id === value);
                 if (version) onDownload(version);
               }}
