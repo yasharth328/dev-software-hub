@@ -3,11 +3,13 @@ import { useSearchParams } from 'react-router-dom';
 import { Loader2, Search, X, Monitor, Server, Database, GitBranch } from 'lucide-react';
 import { CATEGORIES, type Category, type SearchFilters } from '../types';
 import { fetchAllSoftware, fetchCategories } from '../lib/api';
+import { mockFetchAllSoftware, mockFetchCategories } from '../lib/mockData';
 import { SoftwareGrid } from '../components/software/SoftwareGrid';
 import { CategorySection } from '../components/software/CategorySection';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { cn } from '../utils/helpers';
+import { isSupabaseConfigured } from '../lib/supabase';
 
 const categoryIcons: Record<Category, React.ElementType> = {
   FE: Monitor,
@@ -33,7 +35,10 @@ export function HomePage() {
   const loadSoftware = useCallback(async (pageNum = 1, append = false) => {
     try {
       setIsLoading(true);
-      const response = await fetchAllSoftware(filters, pageNum);
+      const useMock = !isSupabaseConfigured();
+      const response = useMock 
+        ? await mockFetchAllSoftware(filters, pageNum)
+        : await fetchAllSoftware(filters, pageNum);
       if (append) {
         setSoftware(prev => [...prev, ...response.data]);
       } else {
@@ -59,7 +64,8 @@ export function HomePage() {
 
   const loadCategories = useCallback(async () => {
     try {
-      const cats = await fetchCategories();
+      const useMock = !isSupabaseConfigured();
+      const cats = useMock ? await mockFetchCategories() : await fetchCategories();
       setCategories(cats);
     } catch (error) {
       console.error('Failed to load categories:', error);
