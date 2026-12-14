@@ -3,14 +3,12 @@ import { useParams, Link } from 'react-router-dom';
 import { ExternalLink, GitBranch, Download, Calendar, Tag, Copy, Check, AlertTriangle, Monitor, Server, Database } from 'lucide-react';
 import { formatDate, formatFileSize, copyToClipboard, getLicenseColor, cn } from '../utils/helpers';
 import { fetchSoftwareWithVersions } from '../lib/api';
-import { mockFetchSoftwareWithVersions } from '../lib/mockData';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { CATEGORIES } from '../types';
 import type { Software, SoftwareVersion } from '../types';
-import { isSupabaseConfigured } from '../lib/supabase';
 
 const categoryIcons: Record<string, React.ElementType> = {
   FE: Monitor,
@@ -35,10 +33,7 @@ export function SoftwareDetailPage() {
     const loadData = async () => {
       try {
         setIsLoading(true);
-        const useMock = !isSupabaseConfigured();
-        const data = useMock 
-          ? await mockFetchSoftwareWithVersions(slug)
-          : await fetchSoftwareWithVersions(slug);
+        const data = await fetchSoftwareWithVersions(slug);
         if (data) {
           setSoftware(data);
           setVersions(data.versions);

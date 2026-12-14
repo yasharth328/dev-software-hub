@@ -1,14 +1,12 @@
 import { useState } from 'react';
 import { GitBranch, ArrowRight, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
 import { submitContribution } from '../lib/api';
-import { mockSubmitContribution } from '../lib/mockData';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
 import { CATEGORIES, type Category } from '../types';
 import { cn } from '../utils/helpers';
-import { isSupabaseConfigured } from '../lib/supabase';
 
 type ContributionType = 'new_software' | 'update' | 'report_broken_link';
 
@@ -96,26 +94,15 @@ export function ContributePage() {
     setSubmitStatus('idle');
 
     try {
-      const useMock = !isSupabaseConfigured();
-      const result = useMock
-        ? await mockSubmitContribution({
-            type,
-            softwareName: formData.softwareName.trim(),
-            softwareUrl: formData.softwareUrl.trim() || undefined,
-            category: formData.category || undefined,
-            description: formData.description.trim(),
-            reporterEmail: formData.reporterEmail.trim() || undefined,
-            reporterGithub: formData.reporterGithub.trim() || undefined,
-          })
-        : await submitContribution({
-            type,
-            softwareName: formData.softwareName.trim(),
-            softwareUrl: formData.softwareUrl.trim() || undefined,
-            category: formData.category || undefined,
-            description: formData.description.trim(),
-            reporterEmail: formData.reporterEmail.trim() || undefined,
-            reporterGithub: formData.reporterGithub.trim() || undefined,
-          });
+      const result = await submitContribution({
+        type,
+        softwareName: formData.softwareName.trim(),
+        softwareUrl: formData.softwareUrl.trim() || undefined,
+        category: formData.category || undefined,
+        description: formData.description.trim(),
+        reporterEmail: formData.reporterEmail.trim() || undefined,
+        reporterGithub: formData.reporterGithub.trim() || undefined,
+      });
 
       if (result.success) {
         setSubmitStatus('success');

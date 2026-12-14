@@ -1,4 +1,4 @@
-import { supabase, isSupabaseConfigured } from './supabase';
+import { supabase } from './supabase';
 import type {
   Software,
   SoftwareVersion,
@@ -8,9 +8,6 @@ import type {
   PaginatedResponse,
 } from '../types';
 
-const PAGE_SIZE = 20;
-
-// Transform database row to Software type
 function transformSoftware(row: any): Software {
   return {
     id: row.id,
@@ -45,36 +42,14 @@ function transformVersion(row: any): SoftwareVersion {
   };
 }
 
-export async function fetchSoftwareByCategory(
-  category: Category,
-  page = 1,
-  pageSize = PAGE_SIZE
-): Promise<PaginatedResponse<Software>> {
-  if (!isSupabaseConfigured()) {
-    return { data: [], count: 0, page, pageSize, totalPages: 0 };
-  }
+// Check if Supabase is configured
+const isSupabaseConfigured = () => {
+  const url = import.meta.env.VITE_SUPABASE_URL;
+  const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+  return url && key && url !== 'https://your-project.supabase.co';
+};
 
-  const from = (page - 1) * pageSize;
-  const to = from + pageSize - 1;
-
-  const { data, error, count } = await supabase
-    .from('software')
-    .select('*', { count: 'exact' })
-    .eq('category', category)
-    .eq('is_active', true)
-    .order('name', { ascending: true })
-    .range(from, to);
-
-  if (error) throw error;
-
-  return {
-    data: data?.map(transformSoftware) || [],
-    count: count || 0,
-    page,
-    pageSize,
-    totalPages: Math.ceil((count || 0) / pageSize),
-  };
-}
+const PAGE_SIZE = 20;
 
 export async function fetchAllSoftware(
   filters: SearchFilters = {},
@@ -84,6 +59,9 @@ export async function fetchAllSoftware(
   if (!isSupabaseConfigured()) {
     return { data: [], count: 0, page, pageSize, totalPages: 0 };
   }
+
+  const from = (page - 1) * pageSize;
+  const to = from + pageSize - 1;
 
   let query = supabase
     .from('software')
@@ -107,8 +85,6 @@ export async function fetchAllSoftware(
     query = query.ilike('license', `%${filters.license}%`);
   }
 
-  const from = (page - 1) * pageSize;
-  const to = from + pageSize - 1;
   query = query.range(from, to);
 
   const { data, error, count } = await query;
@@ -158,23 +134,6 @@ export async function fetchSoftwareWithVersions(slug: string): Promise<SoftwareW
   };
 }
 
-export async function fetchSoftwareBySlug(slug: string): Promise<Software | null> {
-  if (!isSupabaseConfigured()) {
-    return null;
-  }
-
-  const { data, error } = await supabase
-    .from('software')
-    .select('*')
-    .eq('slug', slug)
-    .eq('is_active', true)
-    .single();
-
-  if (error || !data) return null;
-
-  return transformSoftware(data);
-}
-
 export async function fetchCategories(): Promise<{ category: Category; count: number }[]> {
   if (!isSupabaseConfigured()) {
     return [];
@@ -197,22 +156,6 @@ export async function fetchCategories(): Promise<{ category: Category; count: nu
     category: category as Category,
     count,
   }));
-}
-
-export async function fetchAllTags(): Promise<string[]> {
-  if (!isSupabaseConfigured()) {
-    return [];
-  }
-
-  const { data, error } = await supabase
-    .from('software')
-    .select('tags')
-    .eq('is_active', true);
-
-  if (error) throw error;
-
-  const allTags = data?.flatMap(item => item.tags || []) || [];
-  return [...new Set(allTags)].sort();
 }
 
 export async function submitContribution(contribution: {
