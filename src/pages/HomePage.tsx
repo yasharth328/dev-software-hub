@@ -3,11 +3,28 @@ import { useSearchParams } from 'react-router-dom';
 import { Loader2, Search, X, Monitor, Server, Database, GitBranch } from 'lucide-react';
 import { CATEGORIES, type Category, type SearchFilters } from '../types';
 import { fetchAllSoftware, fetchCategories } from '../lib/api';
+import { supabase } from '../lib/supabase';
 import { SoftwareGrid } from '../components/software/SoftwareGrid';
 import { CategorySection } from '../components/software/CategorySection';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { cn } from '../utils/helpers';
+
+// Inline transformVersion to avoid circular imports
+function transformVersion(row: any) {
+  return {
+    id: row.id,
+    softwareId: row.software_id,
+    version: row.version,
+    downloadUrl: row.download_url,
+    releaseNotes: row.release_notes,
+    releaseDate: row.release_date,
+    isLatest: row.is_latest,
+    platform: row.platform,
+    fileSize: row.file_size,
+    checksum: row.checksum,
+  };
+}
 
 const categoryIcons: Record<Category, React.ElementType> = {
   FE: Monitor,
@@ -43,9 +60,19 @@ export function HomePage() {
       setTotalCount(response.count);
       setPage(response.page);
 
-      // Fetch versions for each software (simplified - in reality you'd fetch from a dedicated endpoint)
+      // Fetch versions for each software
       const versionPromises = response.data.map(async (s: any) => {
-        return { id: s.id, latest: null, previous: [] };
+        const { data: versions } = await supabase
+          .from('software_versions')
+          .select('*')
+          .eq('software_id', s.id)
+          .order('release_date', { ascending: false });
+        
+        const transformedVersions = versions?.map(transformVersion) || [];
+        const latestVersion = transformedVersions.find(v => v.isLatest) || transformedVersions[0] || null;
+        const previousVersions = transformedVersions.filter(v => !v.isLatest).slice(0, 2);
+        
+        return { id: s.id, latest: latestVersion, previous: previousVersions };
       });
       const versionResults = await Promise.all(versionPromises);
       const newVersionsMap = new Map(versionResults.map(v => [v.id, v]));
